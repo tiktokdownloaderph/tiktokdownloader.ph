@@ -64,7 +64,12 @@ import private cookies, or bypass login restrictions.
   Without a payment method, usage exhaustion can suspend the service rather than
   add bandwidth charges. Do not upgrade or add a payment method for this test.
 - Public individual videos only, not profiles, playlists, stories, or photos.
-- Highest available progressive MP4 with sound; no upscaling or watermark-removal
+- H.264/AVC progressive MP4 with sound is preferred, even over higher-resolution
+  HEVC. Explicit `h264_*` formats take precedence over generic `play` codec hints.
+  The highest resolution/bitrate in the preferred group wins. HEVC/bytevc1 is
+  used only if no H.264 is available; no CPU-heavy video transcoding is added.
+  `/health` reports `formatPolicy: h264-first-v1` to identify this deployment.
+  No upscaling or watermark-removal
   claim. A native MP3 is used when available; otherwise bundled FFmpeg converts
   the video's audio to a real 128 kbps MP3 on demand. This is lossy conversion,
   not a claim to preserve the original audio bitrate.

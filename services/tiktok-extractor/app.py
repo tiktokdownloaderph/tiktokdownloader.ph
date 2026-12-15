@@ -18,6 +18,32 @@ from flask import Flask, Response, jsonify, request, send_file, stream_with_cont
 MEDIA_HOSTS = ("tiktok.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "muscdn.com", "byteoversea.com", "ibytedtos.com")
 MAX_BYTES = 150 * 1024 * 1024
 TTL = 600
+FORMAT_POLICY = "h264-first-v1"
+
+
+def select_video(formats):
+    videos = [item for item in formats if allowed_url(item.get("url"), MEDIA_HOSTS) and item.get("vcodec") not in (None, "none") and item.get("acodec") not in (None, "none") and item.get("ext") == "mp4" and not item.get("has_drm") and item.get("protocol") in (None, "http", "https")]
+
+    def codec(item):
+        value = str(item.get("vcodec") or "").lower()
+        format_id = str(item.get("format_id") or "").lower()
+        if re.match(r"^(?:bytevc1|h265|hevc|hvc1)(?:[_-]|$)", format_id):
+            return "hevc"
+        if re.match(r"^(?:h\.?264|avc[13])(?:[._-]|$)", value):
+            return "h264"
+        if re.match(r"^(?:h\.?265|hevc|hev1|hvc1|bytevc1)(?:[._-]|$)", value):
+            return "hevc"
+        if re.match(r"^(?:h264|avc1)(?:[_-]|$)", format_id):
+            return "h264"
+        return "other"
+
+    # Explicit TikTok H.264 variants are more reliable than generic "play" codec hints.
+    compatible = [item for item in videos if codec(item) == "h264" and re.match(r"^(?:h264|avc1)(?:[_-]|$)", str(item.get("format_id") or "").lower())]
+    compatible = compatible or [item for item in videos if codec(item) == "h264"]
+    fallback = [item for item in videos if codec(item) == "hevc"]
+    # Codec compatibility takes precedence over resolution/bitrate. Do not transcode.
+    candidates = compatible or fallback
+    return max(candidates, key=lambda item: (item.get("height") or 0, item.get("tbr") or 0)) if candidates else None
 
 
 def allowed_url(value, hosts):
@@ -89,7 +115,7 @@ def create_app(extractor=extract, clock=time.monotonic):
     @app.get("/health")
     def health():
         ready = len(app.config["API_KEY"]) >= 32
-        return jsonify({"ready": ready, "engine": "yt-dlp", "version": yt_dlp.version.__version__, "browserTransport": importlib.util.find_spec("curl_cffi") is not None, "mp3Conversion": bool(app.config["FFMPEG_PATH"])}), 200 if ready else 503
+        return jsonify({"ready": ready, "engine": "yt-dlp", "version": yt_dlp.version.__version__, "formatPolicy": FORMAT_POLICY, "browserTransport": importlib.util.find_spec("curl_cffi") is not None, "mp3Conversion": bool(app.config["FFMPEG_PATH"])}), 200 if ready else 503
 
     @app.post("/extract")
     def load():
@@ -124,10 +150,9 @@ def create_app(extractor=extract, clock=time.monotonic):
         try:
             info = extractor(url) or {}
             formats = info.get("formats") or []
-            videos = [item for item in formats if allowed_url(item.get("url"), MEDIA_HOSTS) and item.get("vcodec") not in (None, "none") and item.get("acodec") not in (None, "none") and item.get("ext") == "mp4" and not item.get("has_drm") and item.get("protocol") in (None, "http", "https")]
-            if not videos:
+            best = select_video(formats)
+            if not best:
                 return fail("NO_PLAYABLE_VIDEO", 422)
-            best = max(videos, key=lambda item: (item.get("height") or 0, item.get("tbr") or 0))
             audio = next((item for item in formats if allowed_url(item.get("url"), MEDIA_HOSTS) and item.get("vcodec") == "none" and item.get("ext") == "mp3"), None)
             # Media stays on this host because TikTok may bind it to the extractor's IP and headers.
             def register(item, is_audio=False, convert=False):

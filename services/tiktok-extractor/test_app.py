@@ -3,7 +3,7 @@ import io
 import wave
 from unittest.mock import Mock, patch
 
-from app import create_app
+from app import create_app, select_video
 import imageio_ffmpeg
 
 URL = "https://www.tiktok.com/@livbedumb/video/7664638157358517534"
@@ -20,6 +20,32 @@ def info():
 
 
 class ExtractorTests(unittest.TestCase):
+    def test_h264_beats_higher_resolution_hevc(self):
+        formats = info()["formats"] + [{"url": "https://v.tiktokcdn.com/hevc.mp4", "vcodec": "h265", "acodec": "aac", "ext": "mp4", "height": 2160, "tbr": 9000}]
+        self.assertEqual(select_video(formats)["url"], "https://v.tiktokcdn.com/1080.mp4")
+
+    def test_avc1_and_h264_format_ids_are_preferred(self):
+        for codec, format_id in [("avc1.640028", "avc"), ("unknown", "h264_720p_1000-0")]:
+            h264 = {"url": "https://v.tiktokcdn.com/avc.mp4", "vcodec": codec, "format_id": format_id, "acodec": "aac", "ext": "mp4", "height": 720}
+            hevc = {**h264, "url": "https://v.tiktokcdn.com/hevc.mp4", "vcodec": "h265", "format_id": "bytevc1_1080p", "height": 1080}
+            self.assertEqual(select_video([hevc, h264]), h264)
+
+    def test_best_hevc_is_fallback_only(self):
+        low = {"url": "https://v.tiktokcdn.com/720.mp4", "vcodec": "hvc1", "acodec": "aac", "ext": "mp4", "height": 720}
+        high = {**low, "url": "https://v.tiktokcdn.com/1080.mp4", "vcodec": "h265", "height": 1080}
+        self.assertEqual(select_video([low, high]), high)
+
+    def test_explicit_h264_wins_over_generic_play_codec_hint(self):
+        generic = {"url": "https://v.tiktokcdn.com/play.mp4", "vcodec": "h264", "format_id": "play", "acodec": "aac", "ext": "mp4", "height": 2160}
+        explicit = {**generic, "url": "https://v.tiktokcdn.com/h264.mp4", "format_id": "h264_720p_1000-0", "height": 720}
+        self.assertEqual(select_video([generic, explicit]), explicit)
+
+    def test_bytevc1_format_id_and_non_playable_formats(self):
+        hevc = {"url": "https://v.tiktokcdn.com/hevc.mp4", "vcodec": "unknown", "format_id": "bytevc1_720p", "acodec": "aac", "ext": "mp4"}
+        self.assertEqual(select_video([hevc]), hevc)
+        for change in [{"acodec": "none"}, {"has_drm": True}, {"protocol": "m3u8_native"}, {"url": "https://evil.example/video.mp4"}, {"vcodec": "bytevc2", "format_id": "bytevc2_1080p"}]:
+            self.assertIsNone(select_video([{**hevc, **change}]))
+
     def setUp(self):
         self.time = 0
         self.extractor = Mock(side_effect=lambda url: info())
