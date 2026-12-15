@@ -54,6 +54,7 @@ export default function Downloader({ initialUrl = "", autoFocus = false }: { ini
     try {
       const data = await fetchVideoDetails(url);
       const info = parseApiResponse(data);
+      setRemoveWatermark(Boolean(info.noWatermark));
       setVideoInfo(info);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Hindi ma-load ang video. Subukan ulit.");
@@ -68,8 +69,8 @@ export default function Downloader({ initialUrl = "", autoFocus = false }: { ini
     const info: VideoInfo = {};
     info.thumbnail = (d.thumbnail as string) || (d.cover as string) || (d.thumb as string) || "";
     info.profilePic = (d.authorThumb as string) || (d.author_thumbnail as string) || "";
-    info.author = (d.author as string) || (d.creator as string) || "tiktok";
-    info.authorUrl = (d.authorUrl as string) || "#";
+    info.author = (d.author as string) || (d.creator as string) || "Hindi kilalang creator";
+    info.authorUrl = (d.authorUrl as string) || undefined;
 
     const hdUrl =
       (d.hdUrl as string) ||
@@ -134,8 +135,6 @@ export default function Downloader({ initialUrl = "", autoFocus = false }: { ini
       setTimeout(() => setDownloadModal(false), 2200);
     }
   }
-
-  const activeDownload = removeWatermark ? videoInfo?.noWatermark : videoInfo?.withWatermark;
 
   return (
     <>
@@ -254,7 +253,7 @@ export default function Downloader({ initialUrl = "", autoFocus = false }: { ini
                           )}
                           <a
                             className="d-flex align-items-center"
-                            href={videoInfo.authorUrl || "#"}
+                            href={videoInfo.authorUrl || undefined}
                             style={{ marginLeft: 5, color: "#fff", fontSize: 18 }}
                             target="_blank"
                             rel="nofollow noreferrer noopener"
@@ -262,7 +261,7 @@ export default function Downloader({ initialUrl = "", autoFocus = false }: { ini
                             <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none">
                               <path d="M16 12c0-2.20914-1.7909-4-4-4-2.20914.0-4 1.79086-4 4 0 2.2091 1.79086 4 4 4 2.2091.0 4-1.7909 4-4zm0 0v1.5c0 1.3807 1.1193 2.5 2.5 2.5S21 14.8807 21 13.5V12c0-4.97056-4.0294-9-9-9-4.97056.0-9 4.02944-9 9 0 4.9706 4.02944 9 9 9m4.5-1.2058C15.0801 20.614 13.5296 21.0029 12 21.0015" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
-                            <span>{videoInfo.author || "tiktok"}</span>
+                            <span>{videoInfo.author || "Hindi kilalang creator"}</span>
                           </a>
                         </div>
                       </div>
@@ -282,7 +281,7 @@ export default function Downloader({ initialUrl = "", autoFocus = false }: { ini
                       <div className="d-flex justify-content-center" style={{ margin: "0 14px", marginBottom: 4 }}>
                         <div className="vstack flex-grow-0 gap-2 my-auto download-list">
                           {/* Watermark toggle */}
-                          <div className="d-flex justify-content-end" id="removeWatermarkParent" style={{ marginBottom: -2, marginRight: 2 }}>
+                          {videoInfo.noWatermark && videoInfo.withWatermark && <div className="d-flex justify-content-end" id="removeWatermarkParent" style={{ marginBottom: -2, marginRight: 2 }}>
                             <div className="d-flex align-items-center form-check form-switch form-check-reverse">
                               <label className="form-label text-secondary d-flex align-items-center" htmlFor="watermarkMode" style={{ padding: 0, margin: 0, marginBottom: -2, cursor: "pointer" }}>
                                 <svg viewBox="-32 0 512 512" width="1em" height="1em" fill="currentColor" style={{ fontSize: 13 }}>
@@ -298,10 +297,10 @@ export default function Downloader({ initialUrl = "", autoFocus = false }: { ini
                                 onChange={(e) => setRemoveWatermark(e.target.checked)}
                               />
                             </div>
-                          </div>
+                          </div>}
 
                           {/* HD / No-watermark download */}
-                          {videoInfo.noWatermark && (
+                          {videoInfo.noWatermark && (removeWatermark || !videoInfo.withWatermark) && (
                             <div id="downloadNoWatermark" style={{ borderRadius: 4, overflow: "hidden", border: "1px solid #ff3b5c", background: "rgba(255, 255, 255, 4%)", color: "#ff3b5c" }}>
                               <button
                                 className="btn download-button"
@@ -330,7 +329,7 @@ export default function Downloader({ initialUrl = "", autoFocus = false }: { ini
                           )}
 
                           {/* With-watermark download */}
-                          {videoInfo.withWatermark && (
+                          {videoInfo.withWatermark && (!removeWatermark || !videoInfo.noWatermark) && (
                             <div id="downloadWatermark" style={{ borderRadius: 4, overflow: "hidden", border: "1px solid #ff3b5c", background: "rgba(255, 255, 255, 4%)", color: "#ff3b5c" }}>
                               <button
                                 className="btn download-button"

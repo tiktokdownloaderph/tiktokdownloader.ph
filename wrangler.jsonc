@@ -1,18 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "tiktokdownloader-ph",
-  "main": ".open-next/worker.js",
-  "upload_source_maps": true,
-  "compatibility_date": "2026-10-31",
-  "compatibility_flags": ["nodejs_compat"],
+  "name": "tiktokdownloader-ph-pages",
+  "pages_build_output_dir": "./out",
+  "compatibility_date": "2026-10-30",
   "vars": {
     "EXTRACTOR_BACKEND_URL": "https://tiktok-extractor-test.onrender.com"
-  },
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  },
-  "observability": {
-    "enabled": true
   }
 }

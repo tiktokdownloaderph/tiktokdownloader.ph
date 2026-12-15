@@ -1,11 +1,12 @@
-const OFFLINE_CACHE = "tiktokdownloader-offline-v1";
+const OFFLINE_CACHE = "tiktokdownloader-offline-v2-pages";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(OFFLINE_CACHE).then((cache) =>
-      cache.add(new Request(OFFLINE_URL, { cache: "reload" })),
-    ),
+    caches.open(OFFLINE_CACHE).then(async (cache) => {
+      await cache.add(new Request(OFFLINE_URL, { cache: "reload" }));
+      await self.skipWaiting();
+    }),
   );
 });
 

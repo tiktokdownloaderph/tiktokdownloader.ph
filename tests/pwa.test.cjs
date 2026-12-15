@@ -16,6 +16,7 @@ function worker(fetcher = async () => new Response("online")) {
     self: {
       location: { origin: "https://tiktokdownloader.ph" },
       clients: { claim: async () => {} },
+      skipWaiting: async () => {},
       addEventListener: (name, handler) => { handlers[name] = handler; },
     },
     caches: {
@@ -73,7 +74,7 @@ test("installation caches only the offline fallback", async () => {
 test("activation deletes only obsolete caches owned by this service worker", async () => {
   const sw = worker();
   await sw.dispatch("activate");
-  assert.deepEqual(sw.removed, ["tiktokdownloader-offline-v0"]);
+  assert.deepEqual(sw.removed, ["tiktokdownloader-offline-v0", "tiktokdownloader-offline-v1"]);
 });
 
 test("successful page navigations stay network-only", async () => {

@@ -11,8 +11,10 @@
   by the worker. Ordinary browser HTTP caching is separate.
 - Navigation failures show the offline fallback. Downloads still require internet.
   HTTP errors are returned unchanged, rather than masked as offline pages.
-- The worker does not force reloads or skip waiting. Changed workers activate
-  when old clients close. Bump the offline cache version when editing the fallback.
+- The Pages migration worker uses `tiktokdownloader-offline-v2-pages`. It skips
+  waiting after precaching the offline fallback and claims clients, deleting old
+  owned offline caches. It does not force a reload or interrupt downloads.
+  Registration explicitly checks for updates. Bump the cache on fallback changes.
 - `node --test tests/pwa.test.cjs` checks cache boundaries, fallback, and icons.
 
 ## Device acceptance checks after deployment

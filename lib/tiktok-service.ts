@@ -2,12 +2,13 @@ type JsonObject = Record<string, unknown>;
 type ApiResult = { status: number; body: JsonObject; retryAfter?: number; fallbackStatus?: string };
 type SharedCache = Pick<Cache, "match" | "put">;
 type ExtractorConfig = { url: string; key: string };
+export type VideoEnvironment = { EXTRACTOR_BACKEND_URL?: string; EXTRACTOR_API_KEY?: string; TIKWM_API_KEY?: string };
 type Options = { fetcher?: typeof fetch; now?: () => number; getApiKey?: () => string | undefined; freeFallback?: boolean; getSharedCache?: () => SharedCache | undefined; getExtractor?: () => ExtractorConfig | undefined };
 
-export function getExtractorConfig(): ExtractorConfig | undefined {
+export function getExtractorConfig(env: VideoEnvironment = {}): ExtractorConfig | undefined {
   try {
-    const url = new URL(process.env.EXTRACTOR_BACKEND_URL || "");
-    const key = process.env.EXTRACTOR_API_KEY?.trim();
+    const url = new URL(env.EXTRACTOR_BACKEND_URL || "");
+    const key = env.EXTRACTOR_API_KEY?.trim();
     if (url.protocol !== "https:" || !url.hostname.endsWith(".onrender.com") || url.username || url.password || url.port || url.pathname !== "/" || url.search || url.hash || !key || key.length < 32) return undefined;
     return { url: url.origin, key };
   } catch { return undefined; }
@@ -32,6 +33,28 @@ function string(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+export function authorDetails(name: unknown, uniqueId: unknown, profile: unknown, source: string) {
+  const username = (value: unknown) => {
+    const id = string(value).replace(/^@/, "");
+    return /^[A-Za-z0-9._]{1,24}$/.test(id) && id !== "_" ? id : "";
+  };
+  const fromUrl = (value: string) => {
+    try {
+      const url = new URL(value);
+      if (!/^https?:$/.test(url.protocol) || !["tiktok.com", "www.tiktok.com"].includes(url.hostname) || url.username || url.password || url.port) return "";
+      return username(url.pathname.match(/^\/@([^/]+)(?:\/|$)/)?.[1]);
+    } catch { return ""; }
+  };
+  const upstreamId = username(uniqueId) || fromUrl(string(profile));
+  const id = upstreamId || fromUrl(source);
+  const displayName = string(name).trim();
+  return {
+    author: displayName && !(displayName.toLowerCase() === "tiktok" && !upstreamId && id !== "tiktok")
+      ? displayName : id || "Hindi kilalang creator",
+    authorUrl: id ? `https://www.tiktok.com/@${id}` : "",
+  };
+}
+
 function normalizeUrl(value: string): { url: string; id: string } | null {
   if (/^\d{10,25}$/.test(value)) return { url: value, id: value };
   try {
@@ -52,7 +75,7 @@ function normalizeUrl(value: string): { url: string; id: string } | null {
 export function createTikTokService(options: Options = {}) {
   const fetcher = options.fetcher ?? fetch;
   const now = options.now ?? Date.now;
-  const getApiKey = options.getApiKey ?? (() => process.env.TIKWM_API_KEY);
+  const getApiKey = options.getApiKey ?? (() => undefined);
   const getExtractor = options.getExtractor ?? getExtractorConfig;
   const getSharedCache = options.getSharedCache ?? (() => (globalThis as typeof globalThis & { caches?: CacheStorage & { default?: SharedCache } }).caches?.default);
   const cache = new Map<string, { expires: number; result: ApiResult }>();
@@ -67,7 +90,7 @@ export function createTikTokService(options: Options = {}) {
     const extractor = getExtractor();
     const useExtractor = extractor && (/^\d+$/.test(input.url) || /https:\/\/(?:www\.)?tiktok\.com\/@[^/]+\/video\/\d+/.test(input.url) || /https:\/\/(?:vm|vt)\.tiktok\.com\//.test(input.url));
     const ttl = useExtractor ? 60 * 1000 : CACHE_TTL;
-    const key = `${useExtractor ? `render-mp3-v1:${extractor.url}` : provider}:${input.id}`;
+    const key = `authors-v3-h264:${useExtractor ? `render-mp3-v1:${extractor.url}` : provider}:${input.id}`;
     const cached = cache.get(key);
     if (cached && cached.expires > now()) return cached.result;
     if (cached) cache.delete(key);
@@ -134,8 +157,9 @@ export function createTikTokService(options: Options = {}) {
       if (!isExtractorMediaUrl(hdUrl, config.url) || (audioUrl && !isExtractorMediaUrl(audioUrl, config.url))) throw new Error("Invalid extractor media");
       return { status: 200, fallbackStatus: "render", body: {
         hdUrl, wmUrl: "", audioUrl, music: audioUrl,
-        thumbnail: string(data.thumbnail), author: string(data.author) || "tiktok",
-        authorUrl: string(data.authorUrl) || "#", authorThumb: string(data.authorThumb),
+        thumbnail: string(data.thumbnail),
+        ...authorDetails(data.author, data.username, data.authorUrl, value),
+        authorThumb: string(data.authorThumb),
       } };
     } catch { return { status: 503, body: { code: "SERVICE_UNAVAILABLE", error: "Video service is temporarily unavailable." } }; }
   }
@@ -190,8 +214,7 @@ export function createTikTokService(options: Options = {}) {
       return { status: 200, fallbackStatus: "success", body: {
         hdUrl: playback, wmUrl: "", music: audio, audioUrl: audio,
         thumbnail: media(info.thumbnail) || media(info.coverImage),
-        author: string(author.nickname) || string(info.authorName) || "tiktok",
-        authorUrl: string(author.unique_id) ? `https://www.tiktok.com/@${encodeURIComponent(string(author.unique_id))}` : "#",
+        ...authorDetails(string(author.nickname) || info.authorName, author.unique_id, info.authorUrl, value),
         authorThumb: media(author.avatar),
       } };
     } catch (error) {
@@ -236,8 +259,7 @@ export function createTikTokService(options: Options = {}) {
         hdUrl: string(d.hdplay) || string(d.play),
         wmUrl: string(d.wmplay), music, audioUrl: music,
         thumbnail: string(d.cover) || string(d.origin_cover),
-        author: string(author.nickname) || "tiktok",
-        authorUrl: string(author.unique_id) ? `https://www.tiktok.com/@${encodeURIComponent(string(author.unique_id))}` : "#",
+        ...authorDetails(author.nickname, author.unique_id, "", videoUrl),
         authorThumb: string(author.avatar),
       } };
     } catch (error) {

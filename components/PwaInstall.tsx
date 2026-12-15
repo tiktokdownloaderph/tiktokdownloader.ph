@@ -39,6 +39,7 @@ export default function PwaInstall() {
 
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator && window.isSecureContext) {
       void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
+        .then(registration => registration.update())
         .catch(() => { /* Installation is optional; the online tool still works. */ });
     }
 

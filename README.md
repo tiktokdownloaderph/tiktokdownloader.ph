@@ -1,5 +1,14 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Cloudflare Pages Deployment
+
+The site now builds a static export with native Pages Functions for `/api/*`.
+Use `npm run build`, then `npx wrangler pages dev out --env-file .env.local`
+to preview both pages and APIs. `next dev` previews only the frontend.
+See [migration, secrets, preview and manual cutover instructions](docs/cloudflare-pages-migration.md).
+Do not deploy the archived OpenNext configuration or move the live domain before
+the hosted preview gates pass.
+
 ## Getting Started
 
 First, run the development server:

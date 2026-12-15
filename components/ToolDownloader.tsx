@@ -85,9 +85,16 @@ function doDownload(mediaUrl: string, filename: string) {
 }
 
 function wireBtn(container: HTMLElement | null, mediaUrl: string, filename: string) {
-  if (!container || !mediaUrl) return;
+  if (!container) return;
+  container.hidden = !mediaUrl;
+  container.style.display = mediaUrl ? "" : "none";
   const btn = container.querySelector("button");
   const link = container.querySelector("a.media-url") as HTMLAnchorElement | null;
+  if (!mediaUrl) {
+    if (btn) btn.onclick = null;
+    link?.removeAttribute("href");
+    return;
+  }
   if (btn) btn.onclick = () => doDownload(mediaUrl, filename);
   if (link) link.href = mediaUrl;
 }
@@ -138,8 +145,8 @@ export default function ToolDownloader() {
         const wmUrl    = pick(d, "wmUrl", "wm_url", "wm", "watermark");
         const audioUrl = pick(d, "music", "audio", "music_url", "audioUrl");
         const thumb    = pick(d, "thumbnail", "cover", "thumb");
-        const author   = pick(d, "author", "creator") || "tiktok";
-        const authorUrl = pick(d, "authorUrl") || "#";
+        const author   = pick(d, "author", "creator") || "Hindi kilalang creator";
+        const authorUrl = pick(d, "authorUrl");
         const profilePic = pick(d, "authorThumb", "author_thumbnail");
 
         // Show result card
@@ -149,9 +156,13 @@ export default function ToolDownloader() {
         if (userInfoDiv) {
           const img = userInfoDiv.querySelector("img");
           const a   = userInfoDiv.querySelector("a");
-          if (img && profilePic) img.src = profilePic;
+          if (img) {
+            img.hidden = !profilePic;
+            if (profilePic) img.src = profilePic;
+          }
           if (a) {
-            a.href = authorUrl;
+            if (authorUrl) a.href = authorUrl;
+            else a.removeAttribute("href");
             const span = a.querySelector("span");
             if (span) span.textContent = author;
           }
@@ -167,6 +178,8 @@ export default function ToolDownloader() {
         wireBtn(downloadNW,      hdUrl,    "tiktok_hd.mp4");
         wireBtn(downloadWM,      wmUrl,    "tiktok_wm.mp4");
         wireBtn(downloadAudioEl, audioUrl, "tiktok_audio.mp3");
+        const watermarkToggle = document.getElementById("removeWatermarkParent");
+        if (watermarkToggle) watermarkToggle.style.display = hdUrl && wmUrl ? "" : "none";
 
       } catch (error) {
         const div = document.createElement("div");
