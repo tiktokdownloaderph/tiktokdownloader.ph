@@ -3,6 +3,8 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 ## Cloudflare Pages Deployment
 
 The site now builds a static export with native Pages Functions for `/api/*`.
+The live domain remains on a lightweight existing-Worker proxy to Pages, avoiding
+a DNS/domain-detachment outage. Keep the old Worker Git integration disconnected.
 Use `npm run build`, then `npx wrangler pages dev out --env-file .env.local`
 to preview both pages and APIs. `next dev` previews only the frontend.
 See [migration, secrets, preview and manual cutover instructions](docs/cloudflare-pages-migration.md).

@@ -1,5 +1,41 @@
 # Static Pages Migration
 
+## Current Live Setup: No DNS Cutover
+
+The December 15 live switch keeps `tiktokdownloader.ph` attached to the existing
+`tiktokdownloader-ph` Worker. Its runtime is now a tiny streaming proxy to the
+Pages production project, not OpenNext. **Do not follow the older domain-removal
+procedure below unless a separate direct-Pages domain cutover is requested.**
+
+- Pages production commit: `e870f86`; backend origin: `https://tiktokdownloader-ph-pages.pages.dev`.
+- Active proxy version: `14f6b9e3-75fd-44fd-b9fc-c18c13504eb4`.
+- Active deployment: `31029362-0963-435e-8085-2c1857e8bbf2`.
+- Preserved OpenNext rollback version: `8bb827e2-15ff-439a-998b-54a84d76b029`.
+- No custom domain, DNS record, certificate, or www redirect was removed or modified.
+- `www` still returns 301 to `https://tiktokdownloader.ph/`.
+- The new version was tested inactive, then at 0% public traffic with explicit version overrides on the real domain, before promotion to 100%.
+- Sampled live-host override executions used 1 ms CPU with no exceptions. This is a sample, not an uptime or load guarantee.
+- Ordinary post-promotion traffic passed all 18 pages' metadata checks, sitemap, 40 API validation requests, redirects/404s, real MP4/MP3 streaming and desktop/mobile rendering checks. `X-Site-Backend: cloudflare-pages` identifies the new path; `x-opennext` is absent on those pages.
+- The public zone prepends Cloudflare-managed crawler policy to robots.txt. Its original source directives remain intact; the policy was not changed during this migration. The audit's explicit `--allow-managed-robots-prefix` flag checks that exception without weakening preview checks by default.
+- Native proxy files: `workers/pages-proxy/index.ts` and `workers/pages-proxy/wrangler.jsonc`. They import no Next/OpenNext code. HTTP requests and response bodies stream directly; no media caching/buffering is added.
+- Older hashed assets missing on Pages fall back only to the pinned old Worker's version-preview asset URL. This was verified against an actual previous-build JS file. Keep that version and its preview URL available; do not delete it or disable version previews without replacing this fallback. Normal pages and APIs never fall back to the failing OpenNext runtime.
+- Keep Git auto-deploy disconnected on the existing Worker. Main pushes deploy Pages, which the proxy follows automatically. Do not point the proxy to the apex hostname: that would loop.
+- Workers Free limits still apply to this front proxy (including the shared daily request allowance). Static Pages assets behind it do not remove the front Worker's invocation count; API requests also invoke Pages Functions. No paid resource was created.
+
+### Rollback Without DNS Changes
+
+The old version already had CPU-limit failures. Rollback restores that prior
+state; it is not a cure for those original failures.
+
+```powershell
+npx wrangler versions deploy 8bb827e2-15ff-439a-998b-54a84d76b029@100 --config workers/pages-proxy/wrangler.jsonc --yes
+```
+
+Or open the existing Worker > Deployments, choose the preserved November 24
+version and deploy it to 100%. Do not detach domains or change DNS for rollback.
+For proxy updates, upload an inactive version with `wrangler versions upload`,
+test it, then use `wrangler versions deploy`; do not deploy archived OpenNext code.
+
 ## Architecture
 
 - All 18 pages, assets, robots.txt and sitemap.xml are exported to `out/` by `npm run build`.
