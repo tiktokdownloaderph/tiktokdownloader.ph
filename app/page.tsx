@@ -23,8 +23,8 @@ const JSON_LD = {
       "name": "TikTok Downloader na Walang Watermark - HD at Mabilis",
       "description": "I-save ang paborito mong videos gamit ang TikTok Downloader. Libre, HD at walang watermark, walang app o login. Gumagana sa Android, iPhone at PC.",
       "inLanguage": "fil-PH",
-      "datePublished": "2026-11-24T12:08:01+05:00",
-      "dateModified": "2026-11-24T12:08:01+05:00",
+      "datePublished": "2026-12-16T09:12:27+05:00",
+      "dateModified": "2026-12-16T09:12:27+05:00",
       "isPartOf": { "@id": "https://tiktokdownloader.ph#website" },
       "about": { "@id": "https://tiktokdownloader.ph#app" }
     },
@@ -355,6 +355,41 @@ export default function HomePage() {
               <li><strong style={{ color: "#fff" }}>MP3 audio lang:</strong> mas maliit pa, mga 1 to 3 MB</li>
             </ul>
             <p style={{ color: "rgba(255,255,255,0.65)", fontSize: ".95rem", lineHeight: 1.8, marginBottom: 0 }}>Kung marami kang plano i-download o mahahabang video, mas mainam gumamit ng <strong style={{ color: "#fff" }}>WiFi</strong> para makatipid sa prepaid data. Pero para sa isa o dalawang video, kaya ito ng kahit maliit na data allowance.</p>
+          </section>
+
+          {/* Device and Browser Compatibility */}
+          <section className="home-dark-content-section" aria-labelledby="device-browser-compatibility">
+            <h2 id="device-browser-compatibility" className="text-center">Mga Compatible na Device at Browser</h2>
+            <p>Gumagana ang TikTok Downloader sa iyong browser, kaya magagamit ito sa halos lahat ng modernong phone, tablet at computer.</p>
+            <div className="table-responsive home-compatibility-scroll" role="region" aria-labelledby="device-browser-compatibility" tabIndex={0}>
+              <table className="table table-dark table-bordered align-middle home-compatibility-table">
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: "30%", color: "#fff" }}>Device</th>
+                    <th scope="col" style={{ width: "30%", color: "#fff" }}>Kailangan</th>
+                    <th scope="col" style={{ width: "40%", color: "#fff" }}>Mga Suportadong Browser</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["Android", "Updated na browser", "Chrome, Samsung Internet, Opera, Firefox"],
+                    ["iPhone at iPad", "iOS / iPadOS 16.4 pataas", "Safari, Chrome"],
+                    ["Windows", "Windows 10 o 11", "Edge, Chrome, Firefox, Opera"],
+                    ["Mac", "macOS 11 pataas", "Safari, Chrome, Firefox"],
+                    ["Linux", "Updated na browser", "Chrome, Firefox"],
+                    ["Chromebook", "Pinakabagong ChromeOS", "Chrome"],
+                    ["Windows 7 / 8", "Hindi suportado", "Wala"],
+                    ["iPhone 7 at mas luma", "Hindi suportado (hanggang iOS 15 lang)", "Wala"],
+                  ].map(([device, requirement, browsers]) => (
+                    <tr key={device}>
+                      <th scope="row" style={{ color: "#ced4da", fontWeight: 400 }}>{device}</th>
+                      <td style={{ color: "#ced4da" }}>{requirement}</td>
+                      <td style={{ color: "#ced4da" }}>{browsers}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           {/* Pros and Cons */}

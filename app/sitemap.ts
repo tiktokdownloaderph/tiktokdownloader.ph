@@ -5,7 +5,7 @@ export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = SITE_URL;
-  const homepageLastModified = new Date("2026-11-24T12:08:01+05:00");
+  const homepageLastModified = new Date("2026-12-16T09:12:27+05:00");
   const legalPagesLastModified = new Date("2026-11-02T10:53:35+05:00");
   const otherPagesLastModified = new Date("2026-09-28");
 

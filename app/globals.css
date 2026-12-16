@@ -8798,3 +8798,38 @@ body main .home-use-tips .home-use-tip p {
 .site-footer .pwa-install ol { margin: 14px 0 0; padding-left: 22px; color: #c8cdd1; font-size: 15px; line-height: 1.8; }
 .site-footer .pwa-install li { margin: 8px 0; }
 .site-footer .pwa-install svg { flex-shrink: 0; vertical-align: middle; }
+
+.home-compatibility-scroll {
+  border: 1px solid #3a4147;
+  border-radius: 8px;
+}
+
+.home-dark-content-section .home-compatibility-table {
+  width: 100%;
+  min-width: 640px;
+  table-layout: fixed;
+  margin-bottom: 0;
+  --bs-table-bg: #202427;
+  --bs-table-border-color: #3a4147;
+}
+
+.home-dark-content-section .home-compatibility-table > :not(caption) > * > * {
+  padding: 18px 22px;
+  font-size: 17px;
+  line-height: 1.75;
+  overflow-wrap: normal;
+  vertical-align: top;
+}
+
+.home-compatibility-table thead th {
+  background: #2b3035;
+}
+
+.home-compatibility-table tbody tr:nth-child(even) > * {
+  background: #252a2e;
+}
+
+.home-compatibility-scroll:focus-visible {
+  outline: 2px solid #ff5270;
+  outline-offset: 4px;
+}
