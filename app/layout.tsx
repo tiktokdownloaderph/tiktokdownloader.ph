@@ -33,6 +33,7 @@ export default function RootLayout({
     <html lang="fil-PH" data-bs-theme="dark" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#121212" />
+        <meta name="google-adsense-account" content="ca-pub-3993298430009587" />
         <script
           id="microsoft-clarity"
           type="text/javascript"
